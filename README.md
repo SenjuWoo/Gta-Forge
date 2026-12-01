@@ -175,4 +175,4 @@ upstream code or the installed files.
 MIT, see [LICENSE](LICENSE). Third-party tools keep their own licences
 ([THIRD-PARTY.md](THIRD-PARTY.md)); nothing third-party is redistributed. Game
 assets shown in the screenshots belong to their owners and were extracted from a
-locally installed copy for illustration. Version 1.2.1.
+locally installed copy for illustration. Version 1.2.2.

@@ -61,3 +61,4 @@ goal: GTA Forge 1.0 - every command correct on the real GTA V Enhanced install, 
 ## Log
 
 - 2026-11-24: 0.2.0 audit (table above); rebuilt modules, 53 tests; real install: keys via ragekit + CodeWalker magic.dat, index 123 archives/388,893 entries in 4.7 s, real .asi and SHVDN builds; launcher exit-code bug found and fixed during install check.
+- 2026-12-01 (1.2.2): action-gh-release v2 -> v3 (v3 tag = v3.0.5 = 88b7839; only break is Node 24 runtime; files/body_path unchanged; generate_release_notes unused). NuGet Microsoft.NETFramework.ReferenceAssemblies 1.0.3 = newest, listed, no deprecation/vulns -> pin kept. Gate: cmd:python tests/run_tests.py exit=0 (58 tests).

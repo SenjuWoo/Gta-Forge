@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 - 2026-12-01
+- Release workflow: `softprops/action-gh-release` v2 -> v3 (v3.0.5). The only breaking change in v3 is the Node 24 action runtime (GitHub-hosted runners have it); the `files` and `body_path` inputs used here are unchanged, and the v3.0.5 notes-rerun change only affects `generate_release_notes`, which this workflow does not use.
+- Re-checked the SHVDN template's `Microsoft.NETFramework.ReferenceAssemblies` 1.0.3 pin against NuGet: still the newest version, listed, no deprecation or vulnerability. Pin unchanged.
+
 ## 1.2.1 - 2026-11-24
 - New identity: an anvil in front of a setting sun over a neon grid (`docs/icon.svg`, rendered to `docs/icon.png`), a 16:9 cover and a 1280x640 social preview.
 - README rewritten around real proof: screenshots of real command runs (doctor + find + clip read, a ScriptHookV build and package, the GTA VI kit) and two casino props pulled out of a local install and rendered; workflow diagram; honest limits.

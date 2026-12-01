@@ -1,6 +1,6 @@
 # STATE
 
-Version: **1.2.1** (2026-11-24)
+Version: **1.2.2** (2026-12-01) - in release (release workflow on action-gh-release v3)
 Last known good: v1.2.1 (tag on ded4efc, CI green, release zip verified with sha256sum -c); previous v1.2.0 (76d116d).
 
 ## Goal
