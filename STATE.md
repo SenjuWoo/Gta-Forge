@@ -1,7 +1,7 @@
 # STATE
 
-Version: **1.2.2** (2026-12-01) - in release (release workflow on action-gh-release v3)
-Last known good: v1.2.1 (tag on ded4efc, CI green, release zip verified with sha256sum -c); previous v1.2.0 (76d116d).
+Version: **1.2.2** (2026-12-01)
+Last known good: v1.2.2 (tag on fd37c38; CI 6/6 + CodeQL 4/4 green on that SHA; Release workflow green on action-gh-release v3 = 88b7839; downloaded zip passes sha256sum -c, sha256 a2f03c6d...78e5 matches the GitHub asset digest); previous v1.2.1 (ded4efc).
 
 ## Goal
 
@@ -28,6 +28,7 @@ already runs and is tested before any GTA VI file exists. Plan: PLAN.md.
 - 1.1.1: PE versions read in Python (cached): batch lookups no longer spawn PowerShell per name.
 - 1.2.0: clip names read from the game (`anim clips`, `anim build`): 3,485 dicts / 51,401 clips for the GTA 6.5 V-base set; 49,096 Legacy-era clip refs -> 99.38% present in Enhanced.
 - 1.2.1: new icon, cover, social preview, README with real screenshots; presentation_check PASS (tool kind); CONTRIBUTING + issue/PR templates; release notes from CHANGELOG.
+- 1.2.2: release workflow moved to softprops/action-gh-release v3 (v3.0.5; Node 24 runtime is the only break, inputs used unchanged) and proven by the v1.2.2 release; SHVDN template's Microsoft.NETFramework.ReferenceAssemblies 1.0.3 re-checked on NuGet (newest, listed, no deprecation/vulns). Suite 58 tests exit 0. `gtaforge doctor` exit 1 with only the known ScriptHookV/asi-loader gap. Open alerts: Dependabot 0, secret scanning 0, code scanning 0.
 
 ## Build / run
 
