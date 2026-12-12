@@ -19,3 +19,10 @@ Start every task with the CLI, not memory:
 Rules: single-player only (never GTA Online); never invent an asset/native/anim
 name; static/compile/load/gameplay evidence are separate claims; the game is
 read-only except `deploy`; archive keys stay on the machine.
+
+## Agent contract (all forges)
+
+- Every command accepts `--json` (JSON on stdout; errors are one JSON envelope on stdout, stderr stays empty, exit 2 = usage). `--version` exits 0.
+- ``gtaforge.cmd <cmd>`` — `capabilities` is brief by default (full dump behind its flag); `doctor` and `plan "<task>"` exist on every forge.
+- MCP: opt-in MCP bridge `forge_mcp.py`: tools `plan` / `capabilities` / `doctor` / `run`, stdio, never auto-started.
+- Conformance: this repo's `test_agent_contract.py` runs in its suite/CI.
