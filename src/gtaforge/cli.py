@@ -338,6 +338,7 @@ def parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     t0 = time.time()
     try:
+        argv = [x for x in (sys.argv[1:] if argv is None else argv) if x != "--json"]  # output is always JSON: accept the --json agents pass to every forge
         args = parser().parse_args(argv)
         payload, code = args.fn(args)
     except ForgeError as e:

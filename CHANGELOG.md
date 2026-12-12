@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3 - 2026-12-11
+
+AI-first contract: --json accepted on every command, capabilities and plan on every forge, an opt-in stdio MCP bridge (python forge_mcp.py: plan, capabilities, doctor, run), and an agent-contract test in the suite.
+
 ## 1.2.2 - 2026-12-01
 - Release workflow: `softprops/action-gh-release` v2 -> v3 (v3.0.5). The only breaking change in v3 is the Node 24 action runtime (GitHub-hosted runners have it); the `files` and `body_path` inputs used here are unchanged, and the v3.0.5 notes-rerun change only affects `generate_release_notes`, which this workflow does not use.
 - Re-checked the SHVDN template's `Microsoft.NETFramework.ReferenceAssemblies` 1.0.3 pin against NuGet: still the newest version, listed, no deprecation or vulnerability. Pin unchanged.
