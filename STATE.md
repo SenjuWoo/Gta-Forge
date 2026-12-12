@@ -1,6 +1,6 @@
 # STATE
 
-Version: **1.2.2** (2026-12-01)
+Version: **1.2.3** (2026-12-11)
 Last known good: v1.2.2 (tag on fd37c38; CI 6/6 + CodeQL 4/4 green on that SHA; Release workflow green on action-gh-release v3 = 88b7839; downloaded zip passes sha256sum -c, sha256 a2f03c6d...78e5 matches the GitHub asset digest); previous v1.2.1 (ded4efc).
 
 ## Goal
