@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .package import resolve_payload
 from .project import load_manifest
-from .util import ForgeError, home_dir, load_json, save_json, sha256
+from .util import ForgeError, home_dir, load_json, replace_retry, save_json, sha256
 
 
 def _receipt_path(name: str) -> Path:
@@ -101,7 +101,7 @@ def run(project: Path, game: Path, remove_: bool = False, dry_run: bool = False)
             backup = str(b)
         tmp = dst.with_name(dst.name + ".gtaforge_tmp")
         shutil.copy2(src, tmp)
-        tmp.replace(dst)
+        replace_retry(tmp, dst)
         rec["files"].append({"src": str(src), "dest": str(dst), "backup": backup, "sha256": sha256(dst)})
     # files deployed last time but no longer in the payload: take them out (restore originals)
     stale = [i for i in old.get("files", []) if i["dest"] not in {r["dest"] for r in rec["files"]}]

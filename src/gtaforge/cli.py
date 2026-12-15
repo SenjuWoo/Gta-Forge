@@ -19,7 +19,9 @@ class _Parser(argparse.ArgumentParser):
     """argparse that raises instead of exiting, so bad usage is a JSON exit-2 answer, not a crash."""
 
     def error(self, message):
-        raise ForgeError(f"usage: {message}", f"gtaforge {self.prog.split(' ', 1)[-1]} --help")
+        sub = self.prog.split(" ", 1)[1] if " " in self.prog else ""  # prog is "gtaforge" or "gtaforge <cmd>"
+        raise ForgeError(f"usage: {message}", f"gtaforge {sub} --help".replace("  ", " "),
+                         next=f"gtaforge capabilities {sub}".strip())
 
 
 def _game(args, required: bool = True):
@@ -37,25 +39,40 @@ def _project(args):
 
 def cmd_doctor(args):
     from .doctor import run
-    return run(args.game, args.require_game)
+    return run(args.game, args.require_game, full=args.full)
+
+
+GLOBAL_OPTS = ("--game", "--project")
+EXIT_CODES = {"0": "ok", "1": "findings", "2": "named failure / usage", "3": "bug", "130": "interrupted"}
+
+
+def _args_of(sub) -> list[dict]:
+    opts = []
+    for a in sub._actions:
+        if a.dest == "help" or (a.option_strings and a.option_strings[0] in GLOBAL_OPTS):
+            continue  # --game/--project are listed once under "global"
+        opts.append({"name": a.option_strings[0] if a.option_strings else a.dest,
+                     "required": bool(a.required) or (not a.option_strings and a.nargs not in ("?", "*")),
+                     "choices": list(a.choices) if a.choices else None, "help": a.help or ""})
+    return opts
 
 
 def cmd_capabilities(args):
+    """Brief by default (command + one line); `capabilities <command>` for its options; --full for everything."""
     p = parser()
-    cmds = []
-    for action in p._subparsers._group_actions:  # generated from the parser, never a hand-kept list
-        for name, sub in action.choices.items():
-            opts = []
-            for a in sub._actions:
-                if a.dest == "help":
-                    continue
-                opts.append({"name": a.option_strings[0] if a.option_strings else a.dest,
-                             "required": bool(a.required) or not a.option_strings,
-                             "choices": list(a.choices) if a.choices else None, "help": a.help or ""})
-            cmds.append({"command": name, "help": sub.description or "", "args": opts})
-    return {"forge": "GTA Forge", "version": __version__, "commands": cmds,
-            "global": ["--game <folder>", "--project <folder>"],
-            "exit_codes": {"0": "ok", "1": "findings", "2": "named failure", "3": "bug", "130": "interrupted"}}, 0
+    subs = {name: sub for action in p._subparsers._group_actions for name, sub in action.choices.items()}  # never hand-kept
+    head = {"forge": "GTA Forge", "version": __version__, "global": ["--game <folder>", "--project <folder>", "--json"],
+            "exit_codes": EXIT_CODES}
+    if args.command:
+        sub = subs.get(args.command)
+        if sub is None:
+            raise ForgeError(f"usage: no command {args.command!r}", "gtaforge capabilities", next="gtaforge capabilities")
+        return {**head, "command": args.command, "help": sub.description or "", "args": _args_of(sub),
+                "next": f"gtaforge {args.command} --help"}, 0
+    if args.full:
+        return {**head, "commands": [{"command": n, "help": s.description or "", "args": _args_of(s)} for n, s in subs.items()]}, 0
+    return {**head, "commands": [{"command": n, "help": s.description or ""} for n, s in subs.items()],
+            "next": "gtaforge capabilities <command> | gtaforge capabilities --full"}, 0
 
 
 def cmd_plan(args):
@@ -239,9 +256,12 @@ def parser() -> argparse.ArgumentParser:
         sp.set_defaults(fn=fn)
         return sp
 
-    add("doctor", cmd_doctor, "health: CLI, payload, game, build toolchain, archive keys, asset index, GTA VI").add_argument(
-        "--require-game", action="store_true")
-    add("capabilities", cmd_capabilities, "every command and option of this version")
+    sp = add("doctor", cmd_doctor, "health: CLI, payload, game, build toolchain, archive keys, asset index, GTA VI, config, skill copies")
+    sp.add_argument("--require-game", action="store_true")
+    sp.add_argument("--full", action="store_true", help="every tool and framework record (default: brief)")
+    sp = add("capabilities", cmd_capabilities, "commands of this version (brief); <command> for its options; --full for all")
+    sp.add_argument("command", nargs="?", help="one command's options")
+    sp.add_argument("--full", action="store_true", help="every command with its options")
     add("plan", cmd_plan, "route a request before writing").add_argument("request", nargs="+")
     add("knowledge", cmd_knowledge, "list or print a knowledge doc").add_argument("name", nargs="?")
     add("facts", cmd_facts, "query versioned domain facts").add_argument("key", nargs="?")
@@ -326,6 +346,7 @@ def parser() -> argparse.ArgumentParser:
     sp.add_argument("--out")
     sp.add_argument("--words", action="append", help="names: candidate wordlist (repeat)")
     sp.add_argument("--no-index", action="store_true", help="names: do not add the GTA V asset index as candidates")
+    sp.add_argument("--no-variants", action="store_true", help="names: only the names themselves (no _hi/_lod/... variants)")
     sp.add_argument("--list", action="store_true", help="extract: list only")
     sp.add_argument("--limit", type=int)
     sp = add("bindings", cmd_bindings, "binding-table coverage: every content key resolves to an asset in the game")
@@ -337,15 +358,18 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     t0 = time.time()
+    cmd = ""
     try:
         argv = [x for x in (sys.argv[1:] if argv is None else argv) if x != "--json"]  # output is always JSON: accept the --json agents pass to every forge
         args = parser().parse_args(argv)
+        cmd = args.cmd
         payload, code = args.fn(args)
     except ForgeError as e:
-        emit({"ok": False, "error": str(e), "fix": e.fix, "exit": e.code})
+        nxt = e.next or (e.fix if e.fix.startswith("gtaforge ") else f"gtaforge capabilities {cmd}".strip())
+        emit({"ok": False, "error": str(e), "fix": e.fix, "next": nxt, "exit": e.code})
         return e.code
     except OSError as e:  # the environment (permissions, disk, locked file), not a forge bug
-        emit({"ok": False, "error": f"{type(e).__name__}: {e}", "fix": "check the path, permissions and free space; close programs holding the file", "exit": 2})
+        emit({"ok": False, "error": f"{type(e).__name__}: {e}", "fix": "check the path, permissions and free space; close programs holding the file", "next": "gtaforge doctor", "exit": 2})
         return 2
     except SystemExit as e:  # --help / --version print and exit 0
         return int(e.code or 0) if isinstance(e.code, int) else 0

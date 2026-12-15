@@ -18,10 +18,11 @@ BS = "\\"
 class ForgeError(Exception):
     """An expected failure with a named cause and a fix. Exit code 2."""
 
-    def __init__(self, message: str, fix: str = "", code: int = 2):
+    def __init__(self, message: str, fix: str = "", code: int = 2, next: str | None = None):
         super().__init__(message)
         self.fix = fix
         self.code = code
+        self.next = next  # the exact command to run next; the CLI fills one in when this is None
 
 
 def home_dir() -> Path:
@@ -35,11 +36,17 @@ def home_dir() -> Path:
 
 
 def emit(value) -> None:
-    text = json.dumps(value, indent=2, ensure_ascii=False, default=str)
+    """One JSON document on stdout: indented for a person at a terminal, compact when piped (agents, tests)."""
+    try:
+        indent = 2 if sys.stdout.isatty() else None
+    except (AttributeError, ValueError):
+        indent = None
+    sep = None if indent else (",", ":")
+    text = json.dumps(value, indent=indent, separators=sep, ensure_ascii=False, default=str)
     try:
         sys.stdout.write(text + "\n")
     except UnicodeEncodeError:
-        sys.stdout.write(json.dumps(value, indent=2, ensure_ascii=True, default=str) + "\n")
+        sys.stdout.write(json.dumps(value, indent=indent, separators=sep, ensure_ascii=True, default=str) + "\n")
 
 
 def load_json(path: Path):
@@ -58,6 +65,20 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def replace_retry(src: Path, dst: Path, tries: int = 6, delay: float = 0.25) -> None:
+    """os.replace that retries briefly on PermissionError: on Windows an indexer or antivirus can hold a
+    just-written file for a moment. The last failure is raised as is."""
+    import time
+    for i in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(delay)
 
 
 def hash_file(path: Path) -> dict:
@@ -145,6 +166,25 @@ def _tool_dirs() -> list[Path]:
     return dirs
 
 
+def configured_paths() -> list[dict]:
+    """Every folder or file the user pointed the forge at (GTA_FORGE_TOOLS, config.json tool_dirs and tools),
+    and whether it still exists. Tool discovery skips a missing one, so doctor reports them by name."""
+    rows = []
+    env = os.environ.get("GTA_FORGE_TOOLS")
+    if env:
+        rows += [{"source": "GTA_FORGE_TOOLS", "path": x} for x in env.split(os.pathsep) if x]
+    cfg = config()
+    rows += [{"source": "config tool_dirs", "path": expand_env(str(x))} for x in cfg.get("tool_dirs", []) or []]
+    tools_cfg = cfg.get("tools", {})
+    if isinstance(tools_cfg, dict):
+        for tool_id, hints in tools_cfg.items():
+            for x in hints if isinstance(hints, list) else [hints]:
+                rows.append({"source": f"config tools.{tool_id}", "path": expand_env(str(x))})
+    for r in rows:
+        r["exists"] = Path(r["path"]).exists()
+    return rows
+
+
 def _scan(d: Path, names: list[str], depth: int = 4) -> str | None:
     """Breadth-first name scan, bounded depth (a tools folder can hold big extracted trees)."""
     wanted = {n.lower() for n in names}
@@ -225,21 +265,31 @@ def read_text(path: Path, limit: int = 2_000_000) -> str:
 
 
 
-def joaat(text: str) -> str:
-    """Jenkins one-at-a-time over the lowercased UTF-8 text: RAGE names, models, natives' archive hashes.
-    Reference: joaat("adder") == "b779a091" (the Adder model hash)."""
-    h = 0
-    for b in text.lower().encode("utf-8"):
+def joaat_mix(data: bytes, h: int = 0) -> int:
+    """joaat state before finalisation. The hash is incremental up to joaat_fin, so a name's state can be
+    extended with a suffix's bytes without rehashing the name: joaat_fin(joaat_mix(b"_hi", joaat_mix(b"x")))
+    == joaat_int("x_hi")."""
+    for b in data:
         h = (h + b) & 0xFFFFFFFF
         h = (h + (h << 10)) & 0xFFFFFFFF
         h ^= h >> 6
+    return h
+
+
+def joaat_fin(h: int) -> int:
     h = (h + (h << 3)) & 0xFFFFFFFF
     h ^= h >> 11
-    h = (h + (h << 15)) & 0xFFFFFFFF
-    return f"{h:08x}"
+    return (h + (h << 15)) & 0xFFFFFFFF
+
 
 def joaat_int(text: str) -> int:
-    return int(joaat(text), 16)
+    """Jenkins one-at-a-time over the lowercased UTF-8 text: RAGE names, models, natives' archive hashes."""
+    return joaat_fin(joaat_mix(text.lower().encode("utf-8")))
+
+
+def joaat(text: str) -> str:
+    """joaat as 8 hex digits. Reference: joaat("adder") == "b779a091" (the Adder model hash)."""
+    return f"{joaat_int(text):08x}"
 
 
 def vswhere() -> Path | None:

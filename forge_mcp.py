@@ -26,7 +26,7 @@ FORGE = {
     "pythonpath": ["src"],    # folders (relative to this file) put on PYTHONPATH
     "plan": ["plan"],            # route a plain-language request
     "doctor": ["doctor"],        # health report as JSON
-    "capabilities": ["capabilities"],    # full command listing
+    "capabilities": ["capabilities"],    # brief listing; + <command> for one command, + --full for everything
 }
 # -----------------------------------------------------------------------------
 
@@ -116,14 +116,14 @@ def tool_plan(a: dict) -> dict:
 def tool_capabilities(a: dict) -> dict:
     cmd = str(a.get("command") or "").strip()
     if a.get("full"):
-        return run_cli(FORGE["capabilities"], timeout=120)
+        return run_cli([*FORGE["capabilities"], "--full"], timeout=120)
     if cmd:
-        return run_cli([*cmd.split(), "--help"], timeout=60)
+        return run_cli([*FORGE["capabilities"], cmd.split()[0]], timeout=60)
     return command_index()
 
 
 def tool_doctor(a: dict) -> dict:
-    return run_cli(FORGE["doctor"], timeout=300)
+    return run_cli([*FORGE["doctor"], *(["--full"] if a.get("full") else [])], timeout=300)
 
 
 def tool_run(a: dict) -> dict:
@@ -150,8 +150,8 @@ TOOLS = {
         "annotations": {"readOnlyHint": True, "openWorldHint": False}}),
     "doctor": (tool_doctor, {
         "title": "Health check",
-        "description": f"Health report for {FORGE['title']}: toolchain, game/app discovery and payload, each failure with its fix.",
-        "inputSchema": {"type": "object", "properties": {}},
+        "description": f"Health report for {FORGE['title']} (brief; full=true for every record): toolchain, game/app discovery and payload, each failure with its fix.",
+        "inputSchema": {"type": "object", "properties": {"full": {"type": "boolean"}}},
         "annotations": {"readOnlyHint": True, "openWorldHint": False}}),
     "run": (tool_run, {
         "title": "Run a CLI command",

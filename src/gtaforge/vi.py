@@ -20,7 +20,8 @@ import time
 from pathlib import Path
 
 from . import rpf9
-from .util import ForgeError, KNOWLEDGE_DIR, file_version, find_tool, home_dir, joaat, load_json, run_proc, save_json, sha256
+from .util import (ForgeError, KNOWLEDGE_DIR, file_version, find_tool, home_dir, joaat_fin, joaat_int, joaat_mix, load_json,
+                   run_proc, save_json, sha256)
 
 VENDOR = Path(__file__).resolve().parents[2] / "vendor"
 EXE_HINTS = ("gta6", "gtavi", "gta_vi", "grand theft auto vi", "victory", "leonida")
@@ -141,13 +142,18 @@ def _load_hashes(path: Path) -> set[int]:
     return hashes
 
 
-def _candidates(sources: list[Path], game_index: bool, variants: bool) -> dict[str, str]:
-    """name -> where it came from."""
+VARIANT_SUFFIXES = ("_hi", "_lod", "_slod1", "_g9ec", "+hi", "_a", "_b", "_01", "_02", "_vi", "_gta6")
+VARIANT_PREFIXES = ("gta5_", "v_")  # stripped: gta5_x -> x
+MAX_NAME = 200
+
+
+def _base_names(sources: list[Path], game_index: bool) -> tuple[dict[str, str], dict]:
+    """Base candidate names -> where each came from, plus whether the GTA V index was used (and why not)."""
     names: dict[str, str] = {}
 
     def add(n: str, src: str):
         n = n.strip().lower()
-        if n and len(n) < 200:
+        if n and len(n) < MAX_NAME:
             names.setdefault(n, src)
 
     for s in sources:
@@ -161,22 +167,67 @@ def _candidates(sources: list[Path], game_index: bool, variants: bool) -> dict[s
                     add(stem, s.name)
                     if "." in stem:
                         add(stem.rsplit(".", 1)[0], s.name)
+    info = {"index_used": False}
     if game_index:
         try:
             from .index import _load, current_index
             rows, stems = _load(str(current_index()))
             for stem in stems:
                 add(stem, "gta5-index")
-        except ForgeError:
-            pass
-    if variants:
-        base = list(names.items())
-        for n, src in base:
-            for suf in ("_hi", "_lod", "_slod1", "_g9ec", "+hi", "_a", "_b", "_01", "_02", "_vi", "_gta6"):
-                add(n + suf, src + "+variant")
-            if n.startswith("gta5_") or n.startswith("v_"):
-                add(n.split("_", 1)[1], src + "+variant")
-    return names
+            info["index_used"] = True
+        except ForgeError as e:  # names still runs on the wordlists; say why the GTA V names are absent
+            info["index_fix"] = e.fix or str(e)
+    return names, info
+
+
+def _match(bases: dict[str, str], wanted: set[int], variants: bool) -> tuple[dict, int]:
+    """joaat every candidate and keep the first name per wanted hash; returns (found, distinct candidates).
+
+    Candidates are the base names, then per base its VARIANT_SUFFIXES and the VARIANT_PREFIXES strip. They
+    are streamed, never collected: each base is hashed once and its pre-finalisation state is extended with
+    the suffix bytes (joaat is incremental), which is what makes millions of variants cheap."""
+    found: dict[int, dict] = {}
+    states: list[tuple[str, str, int]] = []
+    for n, src in bases.items():
+        st = joaat_mix(n.encode("utf-8"))
+        h = joaat_fin(st)
+        if h in wanted and h not in found:
+            found[h] = {"hash": f"0x{h:08x}", "name": n, "source": src}
+        if variants:
+            states.append((n, src, st))
+    if not variants:
+        return found, len(bases)
+    groups: dict[int, list[tuple[str, bytes]]] = {}  # suffixes share their first byte ('_'): mix it once
+    for suf in VARIANT_SUFFIXES:
+        b = suf.encode("utf-8")
+        groups.setdefault(b[0], []).append((suf, b[1:]))
+    groups_t = [(first, tuple(items)) for first, items in groups.items()]
+    # No suffix ends with another, so base + suffix never repeats across bases; it can only equal a base name.
+    dup_suffix = sum(1 for x in bases if any(x.endswith(s) and x[:-len(s)] in bases for s in VARIANT_SUFFIXES))
+    stripped: set[str] = set()
+    M = 0xFFFFFFFF
+    for n, src, st in states:
+        room = MAX_NAME - len(n)
+        for first, items in groups_t:
+            h1 = (st + first) & M
+            h1 = (h1 + (h1 << 10)) & M
+            h1 ^= h1 >> 6
+            for suf, rest in items:
+                if len(suf) >= room:
+                    continue
+                h = joaat_fin(joaat_mix(rest, h1))
+                if h in wanted and h not in found and n + suf not in bases:
+                    found[h] = {"hash": f"0x{h:08x}", "name": n + suf, "source": src + "+variant"}
+        if n.startswith(VARIANT_PREFIXES):
+            s = n.split("_", 1)[1].strip()
+            if (s and s not in bases and s not in stripped
+                    and not any(s.endswith(x) and s[:-len(x)] in bases for x in VARIANT_SUFFIXES)):
+                stripped.add(s)
+                h = joaat_int(s)
+                if h in wanted and h not in found:
+                    found[h] = {"hash": f"0x{h:08x}", "name": s, "source": src + "+variant"}
+    suffix_count = sum(sum(1 for suf in VARIANT_SUFFIXES if len(n) + len(suf) < MAX_NAME) for n in bases)
+    return found, len(bases) + suffix_count - dup_suffix + len(stripped)
 
 
 def names(hash_file: Path, words: list[Path], game_index: bool = True, variants: bool = True, out: Path | None = None,
@@ -186,15 +237,11 @@ def names(hash_file: Path, words: list[Path], game_index: bool = True, variants:
     wanted = _load_hashes(hash_file)
     if not wanted:
         raise ForgeError("no hashes found in the file", "one hash per line, 0x-hex, 8-digit hex or decimal; or a binary u32 table")
-    cands = _candidates(words, game_index, variants)
-    found = {}
-    for n, src in cands.items():
-        h = int(joaat(n), 16)
-        if h in wanted and h not in found:
-            found[h] = {"hash": f"0x{h:08x}", "name": n, "source": src}
-    result = {"hashes": len(wanted), "candidates": len(cands), "recovered": len(found),
+    bases, info = _base_names(words, game_index)
+    found, n_cands = _match(bases, wanted, variants)
+    result = {"hashes": len(wanted), "candidates": n_cands, "recovered": len(found),
               "rate": round(len(found) / len(wanted), 4), "matches": list(found.values())[:limit],
-              "unresolved_sample": [f"0x{h:08x}" for h in sorted(wanted - set(found))[:50]]}
+              "unresolved_sample": [f"0x{h:08x}" for h in sorted(wanted - set(found))[:50]], **info}
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text("\n".join(f"{m['hash']}\t{m['name']}" for m in found.values()) + "\n", encoding="utf-8")
@@ -310,7 +357,7 @@ def run(args) -> dict:
         if target is None:
             raise ForgeError("pass a hash list", "gtaforge vi names hashes.txt --words names.txt [--words more.txt]")
         return names(target, [Path(w) for w in (args.words or [])], game_index=not args.no_index,
-                     out=Path(args.out) if args.out else None)
+                     variants=not getattr(args, "no_variants", False), out=Path(args.out) if args.out else None)
     if a == "checklist":
         return checklist(target)
     if a == "extract":

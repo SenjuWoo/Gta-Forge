@@ -42,6 +42,46 @@ class AgentContract(unittest.TestCase):
         r = cli("no-such-command-xyz")
         self.assertNotEqual(r.returncode, 0)
 
+    def test_usage_error_is_one_json_envelope(self):
+        """--json usage error: one JSON document on stdout, stderr empty, exit 2, error + fix + next."""
+        for args, fix, nxt in ((("no-such-command-xyz", "--json"), "gtaforge --help", "gtaforge capabilities"),
+                               (("--json",), "gtaforge --help", "gtaforge capabilities"),
+                               (("vi", "--json"), "gtaforge vi --help", "gtaforge capabilities vi"),
+                               (("rpf", "nope", "--json"), "gtaforge rpf --help", "gtaforge capabilities rpf")):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stderr), (2, ""), args)
+            env = json.loads(r.stdout)
+            self.assertEqual(len(r.stdout.strip().splitlines()), 1, "compact when piped")
+            self.assertEqual((env["ok"], env["fix"], env["next"], env["exit"]), (False, fix, nxt, 2), args)
+            self.assertTrue(env["error"].startswith("usage:"))
+
+    def test_listings_are_bounded(self):
+        """capabilities and doctor stay under 8 KB by default; the full dumps sit behind --full."""
+        ceiling = 8 * 1024
+        brief = cli("capabilities", "--json")
+        self.assertLess(len(brief.stdout.encode("utf-8")), ceiling)
+        data = json.loads(brief.stdout)
+        self.assertNotIn("args", data["commands"][0])
+        self.assertIn("capabilities", data["next"])
+        one = json.loads(cli("capabilities", "vi", "--json").stdout)
+        self.assertIn("--no-variants", {a["name"] for a in one["args"]})
+        self.assertNotIn("--game", {a["name"] for a in one["args"]}, "global options are listed once")
+        full = json.loads(cli("capabilities", "--full", "--json").stdout)
+        self.assertEqual({c["command"] for c in full["commands"]}, {c["command"] for c in data["commands"]})
+        self.assertTrue(all("args" in c for c in full["commands"]))
+        doc = cli("doctor", "--json")
+        self.assertLess(len(doc.stdout.encode("utf-8")), ceiling)
+        self.assertTrue(json.loads(doc.stdout)["summary"]["next"].startswith(("gtaforge", "powershell")))
+        for args in (("knowledge",), ("facts",), ("vi", "status"), ("vi", "tools")):
+            r = cli(*args, "--json")
+            self.assertLess(len(r.stdout.encode("utf-8")), ceiling, args)
+        self.assertLess(len(cli("plan", "add a blackjack table", "--json").stdout.encode("utf-8")), 1024)
+
+    def test_help_and_version_never_act(self):
+        for args in (("--help",), ("--version",), ("doctor", "--help"), ("vi", "--help"), ("deploy", "--help")):
+            r = cli(*args, timeout=30)
+            self.assertEqual((r.returncode, r.stderr), (0, ""), args)
+
     @unittest.skipUnless(BRIDGE.is_file(), "this forge ships its own MCP server")
     def test_mcp_bridge_stdio_handshake(self):
         msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize",

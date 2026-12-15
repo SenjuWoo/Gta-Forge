@@ -41,10 +41,13 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="gtaforge_test_"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self._env = {k: os.environ.get(k) for k in ("GTA_FORGE_HOME", "GTA_FORGE_INDEX", "GTA_FORGE_ANIM_INDEX", "GTA5_ROOT")}
+        self._env = {k: os.environ.get(k) for k in ("GTA_FORGE_HOME", "GTA_FORGE_INDEX", "GTA_FORGE_ANIM_INDEX", "GTA5_ROOT",
+                                                    "GTA_FORGE_TOOLS", "GTA_FORGE_SKILL_ROOTS")}
         os.environ["GTA_FORGE_HOME"] = str(self.tmp / "home")
+        os.environ["GTA_FORGE_SKILL_ROOTS"] = ""  # never read the real agent skill folders
         os.environ.pop("GTA_FORGE_INDEX", None)
         os.environ.pop("GTA_FORGE_ANIM_INDEX", None)
+        os.environ.pop("GTA_FORGE_TOOLS", None)
         self.addCleanup(self._restore)
 
     def _restore(self):
@@ -68,6 +71,36 @@ class TestHashes(Base):
         self.assertEqual(joaat("adder"), "b779a091")             # Adder model hash
         self.assertEqual(joaat("mp_m_freemode_01"), "705e61f2")  # Menyoo outfit file ModelHash
         self.assertEqual(joaat("ADDER"), joaat("adder"))           # case-insensitive
+
+    def test_replace_retries_a_briefly_locked_file(self):
+        from unittest import mock
+        from gtaforge import util
+        a, b = self.tmp / "a.tmp", self.tmp / "b"
+        a.write_bytes(b"new")
+        real = os.replace
+        calls = []
+
+        def flaky(s, d):
+            calls.append(1)
+            if len(calls) < 3:
+                raise PermissionError("held by another process")
+            real(s, d)
+        with mock.patch.object(util.os, "replace", flaky):
+            util.replace_retry(a, b, delay=0)
+        self.assertEqual((len(calls), b.read_bytes()), (3, b"new"))
+        with mock.patch.object(util.os, "replace", mock.Mock(side_effect=PermissionError("x"))):
+            with self.assertRaises(PermissionError):
+                util.replace_retry(b, a, tries=2, delay=0)
+
+    def test_incremental_state_equals_full_hash(self):
+        """vi names extends a name's pre-finalisation state with each suffix instead of rehashing the name."""
+        from gtaforge.util import joaat_fin, joaat_int, joaat_mix
+        from gtaforge.vi import VARIANT_SUFFIXES
+        for name in ("adder", "prop_casino_chair", "v_ilev_fib_door1", "x"):
+            st = joaat_mix(name.encode())
+            self.assertEqual(joaat_fin(st), joaat_int(name))
+            for suf in VARIANT_SUFFIXES:
+                self.assertEqual(joaat_fin(joaat_mix(suf.encode(), st)), int(joaat(name + suf), 16), name + suf)
 
     def test_hash_command(self):
         f = self.tmp / "a.bin"
@@ -260,6 +293,41 @@ class TestRpf9AndVi(Base):
         raw.write_bytes(struct.pack("<3I", int(joaat("prop_casino_chair"), 16), 0x12345678, 0x9ABCDEF0))
         code, r = self.cli("vi", "names", raw, "--words", words, "--no-index")
         self.assertEqual(r["recovered"], 1)
+
+    def test_names_streaming_matches_the_dictionary_reference(self):
+        """The streamed incremental path reports what hashing one dict of every candidate reported (1.2.3 and before)."""
+        from gtaforge.vi import VARIANT_SUFFIXES
+        words = self.tmp / "w.txt"
+        words.write_text("v_ilev_foo\nv_ilev_foo_hi\ngta5_bar\nbar\nprop_x\nprop_x_lod\nv_\nfolder/a.ydr\nv_prop_x_lod\n", encoding="utf-8")
+        ref: dict = {}
+        for tok in ("v_ilev_foo", "v_ilev_foo_hi", "gta5_bar", "bar", "prop_x", "prop_x_lod", "v_", "folder/a.ydr", "a.ydr", "a",
+                    "v_prop_x_lod"):
+            ref.setdefault(tok, "w.txt")
+        for n, src in list(ref.items()):
+            for suf in VARIANT_SUFFIXES:
+                ref.setdefault(n + suf, src + "+variant")
+            if n.startswith(("gta5_", "v_")) and n.split("_", 1)[1]:
+                ref.setdefault(n.split("_", 1)[1], src + "+variant")
+        targets = ["ilev_foo", "bar_hi", "prop_x_lod", "a_gta6", "prop_x_lod_hi", "zzz_not_there"]
+        hashes = self.tmp / "h.txt"
+        hashes.write_text("\n".join("0x" + joaat(t) for t in targets), encoding="utf-8")
+        code, r = self.cli("vi", "names", hashes, "--words", words, "--no-index")
+        self.assertEqual(code, 0)
+        self.assertEqual(r["candidates"], len(ref))
+        want = {t: ref[t] for t in targets if t in ref}
+        self.assertEqual({m["name"]: m["source"] for m in r["matches"]}, want)
+        self.assertFalse(r["index_used"])
+        code, r = self.cli("vi", "names", hashes, "--words", words, "--no-variants", "--no-index")
+        self.assertEqual({m["name"] for m in r["matches"]}, {"prop_x_lod"})
+
+    def test_names_says_when_the_index_is_missing(self):
+        words = self.tmp / "w.txt"
+        words.write_text("adder\n", encoding="utf-8")
+        hashes = self.tmp / "h.txt"
+        hashes.write_text("0x" + joaat("adder"), encoding="utf-8")
+        code, r = self.cli("vi", "names", hashes, "--words", words)
+        self.assertEqual((code, r["recovered"], r["index_used"]), (0, 1, False))
+        self.assertIn("index", r["index_fix"])
 
     def test_checklist(self):
         code, r = self.cli("vi", "checklist")
@@ -545,6 +613,55 @@ class TestGameDoctor(Base):
             self.assertIn(section, out)
         self.assertEqual(out["payload"]["status"], "ok", out["payload"])
         self.assertEqual(out["game"]["missing_core"], [])
+        self.assertEqual(list(out)[0], "summary")
+        self.assertIsInstance(out["tools"], dict)  # brief: id -> found
+        self.assertIsInstance(out["game"]["frameworks"], dict)
+        code, full = self.cli("doctor", "--game", g, "--full")
+        self.assertEqual(set(full), set(out))  # --full keeps every key, only the values grow
+        self.assertIsInstance(full["tools"], list)
+        self.assertIn("license", full["tools"][0])
+
+    def test_doctor_names_missing_configured_paths(self):
+        """1.2.3 skipped a configured tool_dir that no longer existed, so the SDK just looked absent."""
+        home = self.tmp / "home"
+        home.mkdir(parents=True, exist_ok=True)
+        kept =self.tmp / "tools_here"
+        kept.mkdir()
+        (home / "config.json").write_text(json.dumps({"tool_dirs": [str(kept), str(self.tmp / "gone")],
+                                                      "tools": {"codewalker": [str(self.tmp / "cw" / "CodeWalker.exe")]}}),
+                                          encoding="utf-8")
+        code, out = self.cli("doctor")
+        self.assertEqual(out["config"]["status"], "warn")
+        self.assertEqual([p["exists"] for p in out["config"]["paths"]], [True, False, False])
+        warn = [w for w in out["warnings"] if w["section"] == "config"]
+        self.assertEqual(len(warn), 1)
+        self.assertIn("gone", warn[0]["problem"])
+        self.assertIn("config.json", warn[0]["fix"])
+        self.assertFalse([p for p in out["problems"] if p["section"] == "config"], "a PC gap is a warning, not a finding")
+
+    def test_doctor_reports_skill_drift_by_content(self):
+        from gtaforge.doctor import SKILL_SRC
+        roots = [self.tmp / "claude_skills", self.tmp / "agents_skills", self.tmp / "absent_agent"]
+        roots[0].mkdir()
+        roots[1].mkdir()
+        shutil.copytree(SKILL_SRC, roots[0] / "gta-forge")
+        stale = roots[1] / "gta-forge"
+        shutil.copytree(SKILL_SRC, stale)
+        text = (stale / "SKILL.md").read_bytes()
+        (stale / "SKILL.md").write_bytes(text.replace(b"Start every task", b"Start each task"))  # same version stamp
+        os.environ["GTA_FORGE_SKILL_ROOTS"] = os.pathsep.join(str(r) for r in roots)
+        code, out = self.cli("doctor")
+        states = {Path(c["path"]).parent.name: c["state"] for c in out["skills"]["copies"]}
+        self.assertEqual(states, {"claude_skills": "match", "agents_skills": "drift"})
+        warn = [w for w in out["warnings"] if w["section"] == "skills"]
+        self.assertIn("Install.ps1", warn[0]["command"])
+        shutil.rmtree(stale)
+        code, out = self.cli("doctor")
+        self.assertEqual({c["state"] for c in out["skills"]["copies"]}, {"match", "missing"})
+        shutil.copytree(SKILL_SRC, stale)
+        code, out = self.cli("doctor")
+        self.assertEqual(out["skills"]["status"], "ok")
+        self.assertFalse([w for w in out["warnings"] if w["section"] == "skills"])
 
     def test_logs_and_conflicts(self):
         g = fake_game(self.tmp)
@@ -620,6 +737,22 @@ class TestKnowledgeAndCli(Base):
         cmds = {c["command"] for c in out["commands"]}
         for want in ("rpf", "index", "find", "vi", "bindings", "natives", "deploy", "compile"):
             self.assertIn(want, cmds)
+        names = {n for a in parser()._subparsers._group_actions for n in a.choices}
+        self.assertEqual(cmds, names)
+        code, out = self.cli("capabilities", "anim")
+        args = {a["name"]: a for a in out["args"]}
+        self.assertEqual(args["action"]["choices"], ["lookup", "clips", "build"])
+        self.assertFalse(args["action"]["required"])  # nargs="?" positional
+        self.assertEqual(self.cli("capabilities", "nope")[0], 2)
+
+    def test_usage_fix_names_the_right_command(self):
+        """1.2.3 answered `gtaforge nosuch` with the fix 'gtaforge gtaforge --help'."""
+        code, out = self.cli("nosuch")
+        self.assertEqual((code, out["fix"], out["next"]), (2, "gtaforge --help", "gtaforge capabilities"))
+        code, out = self.cli("hash", "--joaat")
+        self.assertEqual((code, out["fix"], out["next"]), (2, "gtaforge hash --help", "gtaforge capabilities hash"))
+        code, out = self.cli("natives")  # a named failure: next is the command its fix names
+        self.assertEqual((code, out["next"]), (2, "gtaforge natives TASK_PLAY_ANIM"))
 
 
 @unittest.skipUnless(os.name == "nt", "Windows launcher")
