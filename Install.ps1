@@ -28,7 +28,10 @@ if ($DryRun) {
 
 $py = Get-Command python -ErrorAction SilentlyContinue
 if (-not $py) { throw 'python not found on PATH (3.10+)' }
-& $py.Source -m venv (Join-Path $root '.venv')
+# Build the venv from the base interpreter, never from whichever venv's python is first on PATH.
+$basePy = (& $py.Source -c 'import sys; print(getattr(sys, "_base_executable", sys.executable))').Trim()
+if (-not $basePy -or -not (Test-Path -LiteralPath $basePy)) { $basePy = $py.Source }
+& $basePy -m venv (Join-Path $root '.venv')
 $venvPy = Join-Path $root '.venv\Scripts\python.exe'
 & $venvPy -m pip install --quiet --upgrade pip
 & $venvPy -m pip install --quiet -e $root
