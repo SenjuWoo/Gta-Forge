@@ -1,5 +1,7 @@
 """Repository contracts no single module owns: public text, the agent docs, the release path."""
+import os
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -83,6 +85,36 @@ class AgentDocs(unittest.TestCase):
         release = (ROOT / "docs" / "RELEASE.md").read_text(encoding="utf-8")
         steps = re.findall(r"^\d+\. .*$", release, re.M)
         self.assertIn("Install.ps1", steps[-2] + steps[-1], "a release ends with the install step on this PC")
+
+
+class Installer(unittest.TestCase):
+    """1.3.0 shipped `-c '... "_base_executable" ...'`: Windows PowerShell 5.1 strips the inner double
+    quotes from native arguments, so the documented installer died with NameError."""
+
+    def test_python_c_in_ps1_uses_outer_double_inner_single_quotes(self):
+        scripts = [p for p in tracked() if p.suffix.lower() == ".ps1"] or list(ROOT.glob("*.ps1"))
+        self.assertTrue(scripts)
+        for path in scripts:
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(script=path.name):
+                self.assertIsNone(re.search(r"""\s-c\s+'[^'\n]*"[^'\n]*'""", text),
+                                  "python -c with inner double quotes breaks under powershell.exe 5.1")
+
+    def test_install_dry_run_under_windows_powershell(self):
+        exe = shutil.which("powershell.exe") if os.name == "nt" else None
+        if not exe:
+            self.skipTest("Windows PowerShell 5.1 (powershell.exe) is not on this machine")
+        if not shutil.which("python"):
+            self.skipTest("no python on PATH for the installer to probe")
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}  # a pwsh 7 parent's modules break 5.1
+        run = subprocess.run([exe, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "Install.ps1"),
+                              "-DryRun"], capture_output=True, text=True, timeout=120, env=env, cwd=str(ROOT))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertNotIn("NameError", run.stdout + run.stderr)
+        self.assertIn("Dry run: nothing will be changed.", run.stdout)
+        base = re.search(r"^base python: (.+)$", run.stdout, re.M)
+        self.assertIsNotNone(base, run.stdout)
+        self.assertTrue(Path(base.group(1).strip()).is_file(), base.group(1))
 
 
 if __name__ == "__main__":

@@ -18,19 +18,26 @@ $skillTargets = @(
 
 Write-Host '== GTA Forge install =='
 Write-Host "root: $root"
+
+$py = Get-Command python -ErrorAction SilentlyContinue
+if (-not $py) { throw 'python not found on PATH (3.10+)' }
+# Build the venv from the base interpreter, never from whichever venv's python is first on PATH.
+# Outer double, inner single quotes: Windows PowerShell 5.1 strips inner double quotes from native
+# arguments, which turned "_base_executable" into a bare name (NameError) in 1.3.0.
+$probe = & $py.Source -c "import sys; print(getattr(sys, '_base_executable', sys.executable))"
+if ($LASTEXITCODE -ne 0 -or -not $probe) { throw "base interpreter probe failed with $($py.Source) (exit $LASTEXITCODE)" }
+$basePy = ([string]$probe).Trim()
+if (-not (Test-Path -LiteralPath $basePy)) { $basePy = $py.Source }
+Write-Host "base python: $basePy"
+
 if ($DryRun) {
   Write-Host 'Dry run: nothing will be changed.'
-  Write-Host "  venv:     $root\.venv (pip install -e this folder)"
+  Write-Host "  venv:     $root\.venv (from the base python, pip install -e this folder)"
   Write-Host "  launcher: $launcher (added to the user PATH)"
   if (-not $NoAgentIntegration) { foreach ($t in $skillTargets) { Write-Host "  agent skill: $t\gta-forge" } }
   return
 }
 
-$py = Get-Command python -ErrorAction SilentlyContinue
-if (-not $py) { throw 'python not found on PATH (3.10+)' }
-# Build the venv from the base interpreter, never from whichever venv's python is first on PATH.
-$basePy = (& $py.Source -c 'import sys; print(getattr(sys, "_base_executable", sys.executable))').Trim()
-if (-not $basePy -or -not (Test-Path -LiteralPath $basePy)) { $basePy = $py.Source }
 & $basePy -m venv (Join-Path $root '.venv')
 $venvPy = Join-Path $root '.venv\Scripts\python.exe'
 & $venvPy -m pip install --quiet --upgrade pip
