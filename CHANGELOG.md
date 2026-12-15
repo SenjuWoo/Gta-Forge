@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 - 2026-12-15
+- `gtaforge capabilities` is brief by default (each command with one line, about 3 KB instead of 27 KB). `capabilities <command>` returns that command's options and `capabilities --full` returns every option. `--game` and `--project` are listed once, under `global`. The MCP bridge's `capabilities(command=...)` and `full=true` now call these.
+- `gtaforge doctor` is brief by default: `summary` comes first (section statuses, counts and the `next` command), and tools and frameworks are reduced to id -> found/installed. `--full` keeps every record.
+- Doctor now reports what was silently skipped before. `config` lists every configured tool path and whether it exists, and a missing one is a warning with a fix. `skills` compares the installed agent skill copies with the source by content hash. `build.fix` names the ScriptHookV SDK when MSVC and CMake are present without it. These PC gaps go to a new `warnings` list and do not change the exit code.
+- `vi names` runs about 4x faster (5.87M candidates against the real index: 33.7 s -> 7.8 s, with identical output). Each name is hashed once and its joaat state is extended per suffix, and candidates are streamed instead of collected. It now reports `index_used`, plus `index_fix` when the GTA V index was not available. New `--no-variants`.
+- Usage errors name the right command: `gtaforge nosuch` used to suggest `gtaforge gtaforge --help`. Every error envelope carries `next`, the exact command to run next.
+- JSON is compact when stdout is not a terminal. `gtaforge.cmd` sets `PYTHONSAFEPATH`, so a `gtaforge` folder in the caller's directory cannot shadow the package. `deploy` retries the final rename briefly when another process holds the file for a moment.
+- Agent docs: `AGENTS.md` is the one home of the contract (rewritten and tested), `CLAUDE.md` points at it, and the skill no longer repeats the contract. New `docs/RELEASE.md` and `QUALITY.md`. STATE and PLAN now hold current truth only, and assumptions and risks moved to DECISIONS. New tests cover the error envelope, the byte ceilings, the public-text guard and skill drift.
+
 ## 1.2.3 - 2026-12-11
 
 AI-first contract: --json accepted on every command, capabilities and plan on every forge, an opt-in stdio MCP bridge (python forge_mcp.py: plan, capabilities, doctor, run), and an agent-contract test in the suite.

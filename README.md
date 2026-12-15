@@ -91,8 +91,8 @@ The same index that confirms names also feeds the asset pipeline. Here two casin
 
 | Need | Command |
 |---|---|
-| Health check, as separate sections | `gtaforge doctor` |
-| Every command and option, as JSON | `gtaforge capabilities` |
+| Health check, as separate sections | `gtaforge doctor` (brief) · `doctor --full` |
+| Every command as JSON, then one command's options | `gtaforge capabilities` · `capabilities <command>` · `capabilities --full` |
 | Route a request to the right surface and docs | `gtaforge plan "add a blackjack table"` |
 | Is this asset in my game? | `gtaforge find <name> [--ext .ycd]` · `find --batch names.txt` |
 | Clip names, read from the game | `gtaforge anim clips --dict <d>` · `anim build --batch dicts.txt` |
@@ -175,4 +175,4 @@ upstream code or the installed files.
 MIT, see [LICENSE](LICENSE). Third-party tools keep their own licences
 ([THIRD-PARTY.md](THIRD-PARTY.md)); nothing third-party is redistributed. Game
 assets shown in the screenshots belong to their owners and were extracted from a
-locally installed copy for illustration. Version 1.2.3.
+locally installed copy for illustration. Version 1.3.0.

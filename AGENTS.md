@@ -33,7 +33,7 @@
 2. A fix starts with a failing test. Format facts come from a primary source
    (ragekit / 6to5m source, the installed files), cited in the module docstring.
 3. Real install: `gtaforge doctor`, `gtaforge new T --kind <each>` + `gtaforge check --compile`.
-4. Update `CHANGELOG.md`, `STATE.md`, README, SKILL and `__version__` together.
+4. Update `CHANGELOG.md`, `STATE.md`, README, SKILL and `__version__` together (`test_gtaforge.py` checks the mirrors).
 5. Bad input is exit 1/2 with a fix, never a traceback (the fuzz test enforces it).
 
 ## Boundaries
@@ -41,9 +41,34 @@
 Read-only on the game except `deploy` (receipt + original backups, write by rename).
 No uploads, no game launch, no GTA Online, no invented asset/native names, no keys in the repo.
 
-## Agent contract (all forges)
+## Agent contract
 
-- Every command accepts `--json` (JSON on stdout; errors are one JSON envelope on stdout, stderr stays empty, exit 2 = usage). `--version` exits 0.
-- ``gtaforge.cmd <cmd>`` — `capabilities` is brief by default (full dump behind its flag); `doctor` and `plan "<task>"` exist on every forge.
-- MCP: opt-in MCP bridge `forge_mcp.py`: tools `plan` / `capabilities` / `doctor` / `run`, stdio, never auto-started.
-- Conformance: this repo's `test_agent_contract.py` runs in its suite/CI.
+Entry: `gtaforge <command>` (or `gtaforge.cmd` from a checkout). Start with the trio:
+
+- `gtaforge doctor` - brief health: `summary` first (section statuses, counts, `next` command),
+  `problems` (forge or game findings, exit 1) and `warnings` (what this PC lacks or has let drift:
+  configured paths that are gone, an installed skill copy whose content differs from source; never
+  exit 1). `--full` keeps every tool and framework record.
+- `gtaforge plan "<task>"` - route, docs and what to avoid, under 1 KB.
+- `gtaforge capabilities` - every command with one line, under 8 KB; `capabilities <command>` for that
+  command's options; `capabilities --full` for all of them.
+
+Rules every command keeps:
+
+- Output is one JSON document on stdout (indented at a terminal, compact when piped). `--json` is
+  accepted anywhere and changes nothing. Nothing is written to stderr.
+- Errors are one envelope: `{"ok": false, "error", "fix", "next", "exit"}`. `next` is the exact
+  command to run next (for a usage error `gtaforge capabilities <command>`).
+- Exit codes: 0 ok, 1 findings (check/validate/doctor/find), 2 usage or named failure, 3 forge bug
+  (traceback included), 130 interrupted.
+- `--help` (usage text) and `--version` (the bare version) print and exit 0; no command prompts. Only `deploy` writes to the game,
+  `vi watch` reads the public GitHub API, `vi build-6to5m` runs cargo.
+- MCP: `python forge_mcp.py` (stdio, opt-in, never auto-started): `plan`, `capabilities`, `doctor`, `run`.
+
+Tested by `tests/test_agent_contract.py` (envelope, byte ceilings, help) and `tests/test_repo_hygiene.py`
+(this file, public text, release path).
+
+## Release
+
+One path: `docs/RELEASE.md`. It ends on this PC with `Install.ps1 -SkipTests` and `gtaforge doctor`
+showing the skill copies as `match`.
