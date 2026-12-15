@@ -17,6 +17,7 @@ and `SHA256SUMS`.
    tag, never `--clobber` a published asset: a mistake gets a new patch version.
 5. Download the release assets and run `sha256sum -c SHA256SUMS`; record the tag SHA, the runs and
    the digest in the `STATE.md` last-known-good block.
-6. Install on this PC: `powershell -ExecutionPolicy Bypass -File Install.ps1 -SkipTests` (refreshes the
-   venv, the launcher and the skill copies, with a backup), then `gtaforge --version` prints X.Y.Z and
+6. Install on this PC: `powershell -ExecutionPolicy Bypass -File Install.ps1 -SkipTests` under Windows
+   PowerShell 5.1 (from a pwsh 7 parent, clear `PSModulePath` for the child). It refreshes the venv, the
+   launcher and the skill copies, with a backup. Then `gtaforge --version` prints X.Y.Z and
    `gtaforge doctor` shows `summary.sections.skills` as `ok`.

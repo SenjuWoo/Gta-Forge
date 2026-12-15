@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 - 2026-12-15
+- Fixed: the documented installer (`powershell -ExecutionPolicy Bypass -File Install.ps1`) exited 1 with `NameError: name '_base_executable' is not defined` under Windows PowerShell 5.1. The 1.3.0 base-interpreter probe passed `python -c '... "_base_executable" ...'`, and 5.1 strips inner double quotes from native-command arguments. The probe now uses outer double and inner single quotes, fails with a named message when python exits non-zero, and runs before the dry-run return, so `Install.ps1 -DryRun` prints the `base python` it will use.
+- New tests: every tracked `.ps1` is checked for `python -c` with inner double quotes, and `Install.ps1 -DryRun` runs under `powershell.exe` (5.1) on Windows. CI's Windows legs also run the dry run under Windows PowerShell 5.1.
+
 ## 1.3.0 - 2026-12-15
 - `gtaforge capabilities` is brief by default (each command with one line, about 3 KB instead of 27 KB). `capabilities <command>` returns that command's options and `capabilities --full` returns every option. `--game` and `--project` are listed once, under `global`. The MCP bridge's `capabilities(command=...)` and `full=true` now call these.
 - `gtaforge doctor` is brief by default: `summary` comes first (section statuses, counts and the `next` command), and tools and frameworks are reduced to id -> found/installed. `--full` keeps every record.
