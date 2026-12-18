@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "owner": "gta-forge",
+  "upstreams": [
+    {
+      "id": "nativedb",
+      "kind": "github-commit",
+      "source": "alloc8or/gta5-nativedb-data",
+      "tested": "424fb51",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Shipped as knowledge/natives.json.gz; regenerate from a newer commit."
+    },
+    {
+      "id": "ragekit",
+      "kind": "git-clone",
+      "source": "https://github.com/RatPrez/ragekit",
+      "path": "vendor/ragekit-main",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Git-ignored source download (no .git, no commit pinned in this tree); re-download to update."
+    },
+    {
+      "id": "6to5m",
+      "kind": "git-clone",
+      "source": "https://github.com/DesignWithTommy/6to5m",
+      "path": "vendor/6to5m-main",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Git-ignored source download (no .git, no commit pinned in this tree); re-download to update."
+    },
+    {
+      "id": "awesome-gta6-re",
+      "kind": "git-clone",
+      "source": "https://github.com/Ahmet-Dedeler/awesome-gta6-reverse-engineering",
+      "path": "vendor/awesome-gta6-reverse-engineering-main",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Git-ignored source download (no .git, no commit pinned in this tree); re-download to update."
+    },
+    {
+      "id": "scripthookvdotnet",
+      "kind": "manual",
+      "source": "https://github.com/scripthookvdotnet/scripthookvdotnet",
+      "tested": "3.9.x (Enhanced build)",
+      "adopt": "src/gtaforge/knowledge/scripts.md",
+      "note": "Version shows in the installed ScriptHookVDotNet.asi; GitHub releases stop at v3.6.0, so it is not auto-checkable."
+    },
+    {
+      "id": "codewalker",
+      "kind": "github-release",
+      "source": "crxhvrd/CodeWalkerProjects",
+      "tested": "v1.0.0",
+      "adopt": "CHANGELOG.md",
+      "note": "Release tag is the rolling name CodeWalker, titled CodeWalker v1.0.0; no licence file, read on the user's machine only."
+    },
+    {
+      "id": "sollumz",
+      "kind": "github-release",
+      "source": "Sollumz/Sollumz",
+      "tested": "2.9.1",
+      "adopt": "src/gtaforge/knowledge/frameworks.md",
+      "note": "Blender add-on for GTA V models; the pin has no leading v in the tree."
+    },
+    {
+      "id": "blender",
+      "kind": "manual",
+      "source": "https://www.blender.org/download/",
+      "tested": "5.x",
+      "adopt": "src/gtaforge/knowledge/frameworks.md",
+      "note": "Version shows in Blender's About screen."
+    },
+    {
+      "id": "setuptools",
+      "kind": "pypi",
+      "source": "setuptools",
+      "tested": "77",
+      "adopt": "pyproject.toml",
+      "note": "Range pin (>=77) on the build backend."
+    },
+    {
+      "id": "menyoo",
+      "kind": "manual",
+      "source": "https://github.com/itsjustcurtis/MenyooSP/releases",
+      "tested": "unpinned",
+      "adopt": "src/gtaforge/knowledge/frameworks.json",
+      "note": "Spooner XML format the forge writes; GitHub latest release is v2.4.4."
+    },
+    {
+      "id": "victory",
+      "kind": "manual",
+      "source": "https://github.com/Marvisak/VIctory",
+      "tested": "unpinned",
+      "adopt": "src/gtaforge/knowledge/vi.json",
+      "note": "Tracked by the forge's own vi watch command; no version documented."
+    },
+    {
+      "id": "netfx-reference-assemblies",
+      "kind": "manual",
+      "source": "NuGet Microsoft.NETFramework.ReferenceAssemblies",
+      "tested": "1.0.3",
+      "adopt": "src/gtaforge/templates/shvdn/Plugin.csproj",
+      "note": "Build-time package pinned in the SHVDN template."
+    },
+    {
+      "id": "scripthookv",
+      "kind": "manual",
+      "source": "https://www.dev-c.com/gtav/scripthookv/",
+      "tested": "1.0.3889.0, 1.0.1158.13",
+      "adopt": "src/gtaforge/knowledge/facts.json",
+      "note": "Supported game builds; the version shows on the dev-c.com page and in ScriptHookV.dll."
+    },
+    {
+      "id": "gta5-build",
+      "kind": "manual",
+      "source": "Grand Theft Auto V (single-player)",
+      "tested": "1.0.3889.0 (Legacy), 1.0.1158.16 (Enhanced)",
+      "adopt": "src/gtaforge/knowledge/facts.json",
+      "note": "Version shows in the game executable properties."
+    }
+  ]
+}
