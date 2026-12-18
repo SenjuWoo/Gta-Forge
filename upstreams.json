@@ -12,27 +12,27 @@
     },
     {
       "id": "ragekit",
-      "kind": "git-clone",
-      "source": "https://github.com/RatPrez/ragekit",
-      "path": "vendor/ragekit-main",
+      "kind": "github-commit",
+      "source": "RatPrez/ragekit",
+      "tested": "9d4110ef0fce900787aaeccb52b67fa5402ff41b",
       "adopt": "THIRD-PARTY.md",
-      "note": "Git-ignored source download (no .git, no commit pinned in this tree); re-download to update."
+      "note": "vendor/ragekit-main is a git-ignored source download without .git; its files match this commit (ragekit 0.3.1) blob for blob. To update: download the new commit into vendor/ragekit-main, rebuild with build.cmd, run gtaforge rpf doctor and the tests."
     },
     {
       "id": "6to5m",
-      "kind": "git-clone",
-      "source": "https://github.com/DesignWithTommy/6to5m",
-      "path": "vendor/6to5m-main",
+      "kind": "github-commit",
+      "source": "DesignWithTommy/6to5m",
+      "tested": "5d62e745bb4413d7f21923b23c713b6651728868",
       "adopt": "THIRD-PARTY.md",
-      "note": "Git-ignored source download (no .git, no commit pinned in this tree); re-download to update."
+      "note": "vendor/6to5m-main is a git-ignored source download without .git; its files match this commit blob for blob. To update: download the new commit into vendor/6to5m-main, then gtaforge vi build-6to5m (needs cargo)."
     },
     {
       "id": "awesome-gta6-re",
-      "kind": "git-clone",
+      "kind": "manual",
       "source": "https://github.com/Ahmet-Dedeler/awesome-gta6-reverse-engineering",
-      "path": "vendor/awesome-gta6-reverse-engineering-main",
+      "tested": "bdbc80bfbf2762bf89a468990f9bf18f98a3c207 (2026-12-17)",
       "adopt": "THIRD-PARTY.md",
-      "note": "Git-ignored source download (no .git, no commit pinned in this tree); re-download to update."
+      "note": "Link list refreshed upstream almost daily and read whole from vendor/awesome-gta6-reverse-engineering-main (git-ignored download without .git) by gtaforge vi tools; a commit pin would be stale within a day with nothing to adopt, so it is manual. gtaforge vi watch reports its last push; re-download main into vendor/ and run gtaforge vi tools to refresh."
     },
     {
       "id": "scripthookvdotnet",
@@ -44,11 +44,11 @@
     },
     {
       "id": "codewalker",
-      "kind": "github-release",
+      "kind": "github-commit",
       "source": "crxhvrd/CodeWalkerProjects",
-      "tested": "v1.0.0",
+      "tested": "0bf552913d96da9ad1f266eb5c7d6d75b96c89f2",
       "adopt": "CHANGELOG.md",
-      "note": "Release tag is the rolling name CodeWalker, titled CodeWalker v1.0.0; no licence file, read on the user's machine only."
+      "note": "The only release is the rolling tag CodeWalker (titled CodeWalker v1.0.0, asset CodeWalker-v1.0.0.zip), which points at this master commit; a new build moves master. No licence file, read on the user's machine only."
     },
     {
       "id": "sollumz",
