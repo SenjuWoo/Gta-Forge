@@ -1,7 +1,14 @@
 # STATE
 
-Version: **1.3.2** (2026-12-18, release in progress: AGENTS.md learning-loop rule + upstreams.json pins)
-Last known good: v1.3.1 (tag on 7b874b6; CI run 49634328638 (Windows legs ran `Install.ps1 -DryRun`
+Version: **1.3.2** (2026-12-18, released)
+Last known good: v1.3.2 (tag on 6156199; CI run 50405709749 (6 legs) and CodeQL run 50405708205 green on
+that SHA; Release run 50407370525 green; `sha256sum -c SHA256SUMS` OK, gta-forge-v1.3.2.zip
+993a17e2155dfce75c208bfe507279f8356bbbd44a634f76678ede802a261313; open alerts 0/0/0). 1.3.2 adds the
+AGENTS.md learning-loop rule and the upstreams.json pins; no code change. Installed on this PC with
+`Install.ps1 -SkipTests` under Windows PowerShell 5.1 (exit 0); `gtaforge --version` 1.3.2, `gtaforge doctor`
+skills `ok` (both copies `match`), exit 1 on the two known game findings below. Offline gate
+(`GTA_FORGE_REAL=0`) 79 tests OK, 10 skipped; real-install tests not rerun for this docs patch.
+Previous: v1.3.1 (tag on 7b874b6; CI run 49634328638 (Windows legs ran `Install.ps1 -DryRun`
 under powershell.exe 5.1), CodeQL run 49634326254 and Release run 49634738610 green on that SHA;
 `sha256sum -c SHA256SUMS` OK, gta-forge-v1.3.1.zip
 410b560cc0eb7347959ff03a800c763f3dc826a976af364f44713deeb531d341; open alerts 0). Installed on this PC

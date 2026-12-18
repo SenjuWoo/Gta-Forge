@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 1.3.2
-Commit: f960387 (1.3.2 adds only the AGENTS.md learning-loop rule and version mirrors on top)
+Commit: 6156199 (v1.3.2; adds only the AGENTS.md learning-loop rule and version mirrors to f960387, which the scores assess)
 Date: 2026-12-18
 Assessor: claude-opus-5-5; scores carried from the 1.3.1 build session (gate, installer run and live CLI runs named below, not an independent review); 1.3.2 changes no code
 Verdict: usable-with-gaps
