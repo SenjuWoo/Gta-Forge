@@ -1,6 +1,6 @@
 # STATE
 
-Version: **1.3.1** (2026-12-15, released)
+Version: **1.3.2** (2026-12-18, release in progress: AGENTS.md learning-loop rule + upstreams.json pins)
 Last known good: v1.3.1 (tag on 7b874b6; CI run 49634328638 (Windows legs ran `Install.ps1 -DryRun`
 under powershell.exe 5.1), CodeQL run 49634326254 and Release run 49634738610 green on that SHA;
 `sha256sum -c SHA256SUMS` OK, gta-forge-v1.3.1.zip

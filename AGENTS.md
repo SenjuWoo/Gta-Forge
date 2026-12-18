@@ -72,3 +72,11 @@ Tested by `tests/test_agent_contract.py` (envelope, byte ceilings, help) and `te
 
 One path: `docs/RELEASE.md`. It ends on this PC with `Install.ps1 -SkipTests` and `gtaforge doctor`
 showing the skill copies as `match`.
+
+## Learning loop
+
+- Before working, read `lesson-inbox/` and judge each lesson on its merits: reproduce a defect and fix it with a
+  test, apply anything else that holds, then close it with `lesson.py done <file> --into "<file or commit>"`
+  (or `--into "rejected: <reason>"`).
+- What you learn about another owner's tool, forge or skill that the next agent should not have to rediscover
+  goes to that owner with the bundle's `lesson.py drop <owner>`; a defect is only one case of that.
