@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 1.3.1
-Commit: dc133ca
+Commit: 9e92a7e
 Date: 2026-12-15
 Assessor: claude-opus-5-5, the 1.3.1 build session, scored from the gate, the installer run and live CLI runs named below (not an independent review)
 Verdict: usable-with-gaps
