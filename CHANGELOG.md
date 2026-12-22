@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 - 2026-12-22
+- Fixed: `--game` and `--project` given before the command were ignored, although `capabilities` lists them as global options. `gtaforge --game <copy> deploy` would have used the discovered game instead of the copy. Both now work before and after the command.
+- `gtaforge plan` answered "no keyword matched" for most ordinary mod ideas (a trainer, a mod menu, spawning things on a key, weather, a new car, handling, infinite ammo, a new weapon, sounds, missions). It now routes them: new routes `gameplay`, `vehicle`, `weapon` and `audio`. Its answer no longer repeats keyword lists and names other matching routes in one line each.
+- New knowledge doc `gtaforge knowledge data`: which game file holds handling, vehicles, weapons, weather and sound, and how an add-on pack is built, read from the archives of the installed Enhanced build.
+- A mistyped command or action names the closest real one in `fix` (`gtaforge pln` -> `gtaforge plan`).
+- Every command a route suggests is now checked against the real command line; one of them could not be run as written.
+
 ## 1.3.2 - 2026-12-18
 - Agent docs: `AGENTS.md` has a learning-loop rule. An agent reads the local `lesson-inbox/` before working and closes each lesson on its merits, and hands anything another tool's owner should not have to rediscover to that owner with the AI bundle's `lesson.py drop`, not only defects.
 - Ships the `upstreams.json` dependency pins recorded since 1.3.1 (vendored ragekit, 6to5m and CodeWalker commits; GTA VI index marked manual).

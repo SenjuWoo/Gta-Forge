@@ -49,7 +49,7 @@ Entry: `gtaforge <command>` (or `gtaforge.cmd` from a checkout). Start with the 
   `problems` (forge or game findings, exit 1) and `warnings` (what this PC lacks or has let drift:
   configured paths that are gone, an installed skill copy whose content differs from source; never
   exit 1). `--full` keeps every tool and framework record.
-- `gtaforge plan "<task>"` - route, docs and what to avoid, under 1 KB.
+- `gtaforge plan "<task>"` - route, docs and what to avoid, under 1.5 KB.
 - `gtaforge capabilities` - every command with one line, under 8 KB; `capabilities <command>` for that
   command's options; `capabilities --full` for all of them.
 

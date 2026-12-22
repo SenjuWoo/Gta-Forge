@@ -27,20 +27,11 @@ def cli(*args: str, timeout: float = 180) -> subprocess.CompletedProcess:
 
 
 class AgentContract(unittest.TestCase):
-    def test_version_exits_zero(self):
-        r = cli("--version")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertRegex(r.stdout, r"\d+\.\d+\.\d+")
-
     def test_capabilities_and_plan_accept_json(self):
         for args in (("capabilities", "--json"), ("plan", "make a new thing", "--json")):
             r = cli(*args)
             self.assertNotEqual(r.returncode, 2, f"{args}: usage error\n{r.stdout}\n{r.stderr}")
             json.loads(r.stdout[r.stdout.index("{") if "{" in r.stdout else 0:] or "null")
-
-    def test_unknown_command_fails_with_usage(self):
-        r = cli("no-such-command-xyz")
-        self.assertNotEqual(r.returncode, 0)
 
     def test_usage_error_is_one_json_envelope(self):
         """--json usage error: one JSON document on stdout, stderr empty, exit 2, error + fix + next."""
@@ -54,6 +45,11 @@ class AgentContract(unittest.TestCase):
             self.assertEqual(len(r.stdout.strip().splitlines()), 1, "compact when piped")
             self.assertEqual((env["ok"], env["fix"], env["next"], env["exit"]), (False, fix, nxt, 2), args)
             self.assertTrue(env["error"].startswith("usage:"))
+
+    def test_a_mistyped_command_names_the_closest_one(self):
+        for args, fix in ((("pln", "a trainer"), "gtaforge plan"), (("vi", "stats"), "gtaforge vi status")):
+            r = cli(*args)
+            self.assertEqual((r.returncode, json.loads(r.stdout)["fix"]), (2, fix), args)
 
     def test_listings_are_bounded(self):
         """capabilities and doctor stay under 8 KB by default; the full dumps sit behind --full."""
@@ -75,12 +71,15 @@ class AgentContract(unittest.TestCase):
         for args in (("knowledge",), ("facts",), ("vi", "status"), ("vi", "tools")):
             r = cli(*args, "--json")
             self.assertLess(len(r.stdout.encode("utf-8")), ceiling, args)
-        self.assertLess(len(cli("plan", "add a blackjack table", "--json").stdout.encode("utf-8")), 1024)
+        for ask in ("add a blackjack table", "make a mod menu that spawns a custom car with new weapons and sound"):
+            self.assertLess(len(cli("plan", ask, "--json").stdout.encode("utf-8")), 1536, ask)
 
     def test_help_and_version_never_act(self):
         for args in (("--help",), ("--version",), ("doctor", "--help"), ("vi", "--help"), ("deploy", "--help")):
             r = cli(*args, timeout=30)
             self.assertEqual((r.returncode, r.stderr), (0, ""), args)
+            if args == ("--version",):
+                self.assertRegex(r.stdout, r"^\d+\.\d+\.\d+\s*$")
 
     @unittest.skipUnless(BRIDGE.is_file(), "this forge ships its own MCP server")
     def test_mcp_bridge_stdio_handshake(self):

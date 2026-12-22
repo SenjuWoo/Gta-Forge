@@ -6,6 +6,8 @@ tool, with a fix), 3 bug (traceback included), 130 interrupted.
 from __future__ import annotations
 
 import argparse
+import difflib
+import re
 import sys
 import time
 import traceback
@@ -20,7 +22,12 @@ class _Parser(argparse.ArgumentParser):
 
     def error(self, message):
         sub = self.prog.split(" ", 1)[1] if " " in self.prog else ""  # prog is "gtaforge" or "gtaforge <cmd>"
-        raise ForgeError(f"usage: {message}", f"gtaforge {sub} --help".replace("  ", " "),
+        fix = f"gtaforge {sub} --help".replace("  ", " ")
+        m = re.match(r"argument (?:cmd|action): invalid choice: '([^']*)' \(choose from (.*)\)$", message)
+        close = m and difflib.get_close_matches(m[1], re.findall(r"[\w-]+", m[2]), 1, 0.7)
+        if close:
+            fix = f"gtaforge {sub} {close[0]}".replace("  ", " ")
+        raise ForgeError(f"usage: {message}", fix,
                          next=f"gtaforge capabilities {sub}".strip())
 
 
@@ -244,15 +251,18 @@ def cmd_bindings(args):
 
 
 def parser() -> argparse.ArgumentParser:
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--game", help="game folder (default: discovery: GTA5_ROOT, Steam, Rockstar, Epic)")
-    common.add_argument("--project", help="mod project folder (default: current folder or a parent with gtaforge.json)")
+    # Accepted before and after the command. After it they have no default: a default there would overwrite the
+    # value given before the command, and `gtaforge --game <copy> deploy` would write to the discovered game.
+    common, after = argparse.ArgumentParser(add_help=False), argparse.ArgumentParser(add_help=False)
+    for group, extra in ((common, {}), (after, {"default": argparse.SUPPRESS})):
+        group.add_argument("--game", help="game folder (default: discovery: GTA5_ROOT, Steam, Rockstar, Epic)", **extra)
+        group.add_argument("--project", help="mod project folder (default: current folder or a parent with gtaforge.json)", **extra)
     p = _Parser(prog="gtaforge", description="Local-first GTA V / GTA VI mod toolkit (JSON output)", parents=[common])
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True, parser_class=_Parser)
 
     def add(name, fn, help_):
-        sp = sub.add_parser(name, help=help_, description=help_, parents=[common])
+        sp = sub.add_parser(name, help=help_, description=help_, parents=[after])
         sp.set_defaults(fn=fn)
         return sp
 

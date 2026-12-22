@@ -4,6 +4,7 @@ import gzip
 import io
 import json
 import os
+import re
 import shutil
 import struct
 import sys
@@ -710,8 +711,27 @@ class TestKnowledgeAndCli(Base):
             for d in r["docs"]:
                 self.assertTrue((KNOWLEDGE_DIR / d).is_file(), f"route {r['id']} -> missing {d}")
 
+    def test_global_options_work_before_the_command(self):
+        """Up to 1.3.2 `gtaforge --game <copy> deploy` dropped the folder and used the discovered game."""
+        for argv in (["--game", "G", "--project", "P", "deploy"], ["deploy", "--game", "G", "--project", "P"]):
+            a = parser().parse_args(argv)
+            self.assertEqual((a.game, a.project), ("G", "P"), argv)
+        self.assertIsNone(parser().parse_args(["deploy"]).game)
+
+    def test_every_command_a_route_starts_with_parses(self):
+        import shlex
+        for r in json.loads((KNOWLEDGE_DIR / "routes.json").read_text(encoding="utf-8"))["routes"]:
+            for s in r["start"]:
+                if s.startswith("gtaforge "):
+                    parser().parse_args(shlex.split(re.sub(r"<[^>]*>", "x", s))[1:])
+
     def test_plan_routes(self):
         from gtaforge.knowledge import plan
+        for ask, want in (("make a mod menu that spawns a custom car", "gameplay"), ("make rain heavier", "gameplay"),
+                          ("change vehicle handling", "vehicle"), ("add a new car to the game", "vehicle"),
+                          ("new weapon with custom sound", "weapon"), ("replace the radio music", "audio"),
+                          ("fix my crash on startup", "conflict"), ("publish my mod to nexus", "package")):
+            self.assertEqual((plan(ask)["route"] or {}).get("id"), want, ask)
         self.assertEqual(plan("add a blackjack table to the casino")["route"]["id"], "casino")
         self.assertEqual(plan("read the gta 6 rpf9 archives")["route"]["id"], "vi")
 

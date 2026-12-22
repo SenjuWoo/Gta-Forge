@@ -47,6 +47,8 @@ def plan(request: str) -> dict:
     if not scored:
         return {"request": request, "route": None, "alternatives": [], "avoid": data.get("always_avoid", []),
                 "hint": "no keyword matched; browse: gtaforge knowledge"}
-    primary, alts = scored[0][1], [r for _s, r, _h in scored[1:3]]
+    # the keywords that matched are named; the full lists and the other routes' details would only cost tokens
+    primary = {k: v for k, v in scored[0][1].items() if k != "keywords"}
+    alts = [{"id": r["id"], "surface": r["surface"], "docs": r["docs"]} for _s, r, _h in scored[1:3]]
     return {"request": request, "route": primary, "matched": scored[0][2], "alternatives": alts,
             "avoid": data.get("always_avoid", []) + primary.get("avoid", [])}

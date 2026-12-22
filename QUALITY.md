@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 1.3.2
-Commit: 6156199 (v1.3.2; adds only the AGENTS.md learning-loop rule and version mirrors to f960387, which the scores assess)
-Date: 2026-12-18
-Assessor: claude-opus-5-5; scores carried from the 1.3.1 build session (gate, installer run and live CLI runs named below, not an independent review); 1.3.2 changes no code
+Version: 1.4.0
+Commit: PENDING
+Date: 2026-12-22
+Assessor: claude-opus-5-6; live CLI runs and the full gate on the installed Enhanced 1.0.1158.16; installer, archive and compile rows carried from 1.3.x
 Verdict: usable-with-gaps
 Bar: the manual GTA V modding workflow (OpenIV / CodeWalker for archives, ScriptHookV SDK + Visual Studio for asi, SHVDN for .NET) on the same Enhanced install
 
@@ -33,7 +33,8 @@ than the lowest score allows.
 - Load and gameplay of any deployed mod (blocked upstream).
 - Real template builds in this pass (TestRealCompile skipped: SDK missing).
 - GTA VI files (none exist); the kit ran on synthetic RPF9 and on GTA V as a control.
-- The published 1.3.2 archive and its install (the release stage runs them, docs/RELEASE.md steps 5-6).
+- The published 1.4.0 archive and its install (the release stage runs them, docs/RELEASE.md steps 5-6).
+- A pack built from `knowledge/data.md` in game.
 
 ## Next to raise the score
 - Restage the ScriptHookV SDK and rerun TestRealCompile, then load-test an asi once ScriptHookV supports the build.
