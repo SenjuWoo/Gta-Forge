@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 1.4.0
-Commit: PENDING
+Commit: 606f559 (1.4.0, local, not released)
 Date: 2026-12-22
 Assessor: claude-opus-5-6; live CLI runs and the full gate on the installed Enhanced 1.0.1158.16; installer, archive and compile rows carried from 1.3.x
 Verdict: usable-with-gaps
