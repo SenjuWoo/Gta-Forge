@@ -1,8 +1,8 @@
 # STATE
 
 Version: **1.4.0** (committed locally, not released)
-Last known good: v1.3.2 (tag on 6156199; CI and CodeQL green, 0 open alerts, SHA256SUMS OK, gta-forge-v1.3.2.zip
-993a17e2155dfce75c208bfe507279f8356bbbd44a634f76678ede802a261313), installed on this PC with `Install.ps1 -SkipTests`.
+Last known good: v1.4.0 (tag on 3af099b; CI green, 0 open alerts, SHA256SUMS OK, gta-forge-v1.4.0.zip
+4f5b027f7e477ab6a809105f7b243b9b76f15a578da990e540f07704838ede37), installed on this PC with `Install.ps1 -SkipTests`, doctor skills ok.
 1.4.0: full gate with the real-install tests OK, 2 skipped (the C++ and SHVDN builds need the SDK).
 CI keeps six legs because the GitHub ruleset `checks` requires those six names. Release steps: `docs/RELEASE.md`.
 
