@@ -13,6 +13,7 @@ import unittest
 import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -504,6 +505,40 @@ class TestPayloadPackageDeploy(Base):
         self.assertFalse((g / "menyooStuff").exists())
         self.assertEqual(self.cli("deploy", "--remove", "--project", p, "--game", g)[0], 2)
 
+    def test_two_games_and_a_changed_file_keep_their_originals(self):
+        from gtaforge import deploy, index
+        from gtaforge.util import ForgeError
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        project = tmp / "mod"
+        (project / "data").mkdir(parents=True)
+        (project / "data" / "a.txt").write_text("mod", encoding="utf-8")
+        manifest = {"name": "demo", "version": "1", "kinds": ["data"]}
+        games = [tmp / "game A", tmp / "game B"]
+        for g in games:
+            g.mkdir()
+            (g / "a.txt").write_text(f"original of {g.name}", encoding="utf-8")
+        with mock.patch.object(deploy, "home_dir", return_value=tmp / "home"), mock.patch.object(deploy, "load_manifest", return_value=manifest), \
+                mock.patch.object(deploy, "resolve_payload", return_value=[(project / "data" / "a.txt", "a.txt")]):
+            for g in games:
+                self.assertEqual(deploy.run(project, g)["stale_removed"], 0)
+            self.assertEqual(deploy.run(project, games[0], remove_=True)["restored"], 1)
+            self.assertEqual((games[0] / "a.txt").read_text(encoding="utf-8"), "original of game A")
+            (games[1] / "a.txt").write_text("the player's own edit", encoding="utf-8")
+            out = deploy.run(project, games[1], remove_=True)
+            self.assertEqual((out["restored"], len(out["changed_since_deploy"]), len(out["originals_kept"])), (0, 1, 1))
+            deploy.run(project, games[1])
+            deploy.run(project, games[1], remove_=True)
+            self.assertEqual((games[1] / "a.txt").read_text(encoding="utf-8"), "original of game B")
+        folder = tmp / "index"
+        folder.mkdir()
+        (folder / "enhanced-1.0.1.tsv.gz").write_bytes(b"")
+        with mock.patch.object(index, "index_dir", return_value=folder), mock.patch.object(index, "index_file", return_value=folder / "legacy-1.0.2.tsv.gz"):
+            with self.assertRaisesRegex(ForgeError, "another edition"):
+                index.current_index(games[0])
+        with mock.patch.object(index, "index_dir", return_value=folder), mock.patch.object(index, "index_file", return_value=folder / "enhanced-1.0.2.tsv.gz"):
+            self.assertEqual(index.current_index(games[0]).name, "enhanced-1.0.1.tsv.gz")
+
     def test_deploy_lua_refused(self):
         g = fake_game(self.tmp)
         p = self.tmp / "L"
@@ -522,6 +557,10 @@ class TestIndexBindings(Base):
                 "x64f.rpf/levels/gta5/props/roadside/v_seating_tables.rpf/prop_bench_01a.ydr\trsc\t50"]
         with gzip.open(d / "enhanced-test.tsv.gz", "wt", encoding="utf-8") as f:
             f.write("\n".join(rows) + "\n")
+        # Whatever game this PC has, the made-up index is its own.
+        patch = mock.patch("gtaforge.index.index_file", return_value=d / "enhanced-test.tsv.gz")
+        patch.start()
+        self.addCleanup(patch.stop)
         return d
 
     def test_find(self):

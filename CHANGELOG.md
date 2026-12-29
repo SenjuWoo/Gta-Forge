@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 - 2026-12-29
+- Fixed: `deploy` could lose original game files. Two games shared one receipt, so deploying to the second left the mod in the first with no way back; and removing a mod whose file you had edited, then deploying again, wrote over the saved original. Every game now has its own receipt and backups, a backup is never overwritten, and an existing receipt is taken over.
+- Fixed: lookups (`find`, `anims`, `bindings`) answered from the index of another edition without saying so, for example an Enhanced index for a Legacy game. That is now an error that names both, with `gtaforge index build` as the next step. `doctor` reports an index of an older build as stale.
+
 ## 1.4.0 - 2026-12-22
 - Fixed: `--game` and `--project` given before the command were ignored, although `capabilities` lists them as global options. `gtaforge --game <copy> deploy` would have used the discovered game instead of the copy. Both now work before and after the command.
 - `gtaforge plan` answered "no keyword matched" for most ordinary mod ideas (a trainer, a mod menu, spawning things on a key, weather, a new car, handling, infinite ammo, a new weapon, sounds, missions). It now routes them: new routes `gameplay`, `vehicle`, `weapon` and `audio`. Its answer no longer repeats keyword lists and names other matching routes in one line each.

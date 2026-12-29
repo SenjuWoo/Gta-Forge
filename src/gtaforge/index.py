@@ -116,7 +116,15 @@ def current_index(game: Path | None = None) -> Path:
     cands = sorted(index_dir().glob("*.tsv.gz"), key=lambda p: p.stat().st_mtime, reverse=True) if index_dir().is_dir() else []
     if not cands:
         raise ForgeError("no asset index yet", "gtaforge index build  (needs ragekit + gtaforge rpf keys; a few minutes)")
-    return cands[0]
+    if game is None:
+        return cands[0]
+    # An older build of the same edition is close; another edition differs by thousands of names.
+    edition = p.name.split("-", 1)[0]
+    same = [c for c in cands if c.name.split("-", 1)[0] == edition]
+    if edition != "unknown" and not same:
+        raise ForgeError(f"the asset index is for another edition ({cands[0].name.removesuffix('.tsv.gz')}), this game is {p.name.removesuffix('.tsv.gz')}",
+                         "gtaforge index build  (reads this game's archives)", next="gtaforge index build")
+    return (same or cands)[0]
 
 
 def exists(name: str, game: Path | None = None, ext: str | None = None) -> list[dict]:

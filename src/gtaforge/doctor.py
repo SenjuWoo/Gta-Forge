@@ -150,13 +150,17 @@ def run(game_arg: str | None = None, require_game: bool = False, full: bool = Fa
     report["archives"] = {"ragekit": find_tool("ragekit"), "codewalker": find_tool("codewalker"), "6ixpack": find_tool("6to5m"),
                           "keys": ks, "fix": None if ks["ng"] or not root else "gtaforge rpf keys"}
     try:
-        from .index import current_index
+        from .index import current_index, index_file
         idx = current_index(root)
         meta = idx.with_suffix("").with_suffix(".json")
         report["index"] = {"file": str(idx), **({k: v for k, v in json.loads(meta.read_text(encoding="utf-8")).items()
                                                   if k in ("entries", "archives", "built")} if meta.is_file() else {})}
+        if root is not None and idx != index_file(root):
+            report["index"]["stale"] = f"{idx.name.removesuffix('.tsv.gz')}, game is {index_file(root).name.removesuffix('.tsv.gz')}"
+            warnings.append({"section": "index", "problem": "the asset index is of another build: " + report["index"]["stale"],
+                             "fix": "gtaforge index build", "command": "gtaforge index build"})
     except ForgeError as e:
-        report["index"] = {"file": None, "fix": e.fix}
+        report["index"] = {"file": None, "problem": str(e), "fix": e.fix}
     report["vi"] = {"folders": find_vi(), "6ixpack": find_tool("6to5m"),
                     "note": "no PC-runnable GTA VI is known; vi probe works on any folder or dump"}
 
@@ -190,7 +194,7 @@ def run(game_arg: str | None = None, require_game: bool = False, full: bool = Fa
     report["summary"] = {
         "sections": {"cli": report["cli"]["status"], "payload": report["payload"]["status"], "game": report["game"]["status"],
                      "build": "ok" if report["build"]["cpp_ready"] else "warn", "archives": "ok" if ks["ng"] else "warn",
-                     "index": "ok" if report["index"].get("file") else "missing", "config": report["config"]["status"],
+                     "index": "stale" if report["index"].get("stale") else "ok" if report["index"].get("file") else "missing", "config": report["config"]["status"],
                      "skills": report["skills"]["status"]},
         "problems": len(problems), "warnings": len(warnings),
         "next": first_cmd or ('gtaforge plan "<task>"' if not problems and not warnings else "gtaforge doctor --full")}
