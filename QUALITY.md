@@ -4,15 +4,16 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 1.4.0
-Commit: 606f559 (1.4.0, local, not released)
-Date: 2026-12-22
+Version: 1.4.1
+Commit: 961942a98578
+Date: 2026-12-29
 Assessor: claude-opus-5-6; live CLI runs and the full gate on the installed Enhanced 1.0.1158.16; installer, archive and compile rows carried from 1.3.x
 Verdict: usable-with-gaps
 Bar: the manual GTA V modding workflow (OpenIV / CodeWalker for archives, ScriptHookV SDK + Visual Studio for asi, SHVDN for .NET) on the same Enhanced install
 
 | Dimension | Score | Evidence |
 |---|---|---|
+| Deploy keeps original files (1.4.1) | 4 | cmd: a test deploys to two games, removes, edits a deployed file, deploys and removes again; both originals come back, where 1.4.0 lost one. Lookups refuse the index of another edition. Not checked: a deploy into the live game. |
 | Works as asked (every requested feature, end to end) | 3 | cmd: python tests/run_tests.py on Enhanced 1.0.1158.16: retail RPF7/NG headers, ragekit list/extract, asset index (123 archives, 388,893 entries), clip names from the game, vi names recovering >= 99% of 2,000 real model hashes all pass; the C++/SHVDN build tests skip (SDK not staged) and no load/gameplay run exists (ScriptHookV does not support 1158.16) |
 | Output quality (look, feel, sound, craft against the bar) | 3 | run: gtaforge doctor / capabilities / find / vi names: one JSON document each, findings carry a fix and next; archive work for NG archives depends on ragekit, and there is no viewer as in OpenIV/CodeWalker |
 | Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: test_no_command_crashes_on_bad_input runs every command with nothing/garbage/missing paths and never sees exit 3; test_usage_error_is_one_json_envelope: exit 2, stderr empty, error/fix/next |
